@@ -21,6 +21,10 @@
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 32px 48px 64px; }
     .card { border: 1px solid #ddd; border-radius: 12px; padding: 24px; }
     .card h3 { margin-top: 0; }
+    .card img { width: 100%; border-radius: 8px; display: block; margin-bottom: 12px; }
+    .pager { padding: 0 48px 48px; font-family: Arial, sans-serif; }
+    .pager a { display: inline-block; width: 14px; height: 14px; font-size: 11px; line-height: 14px; text-align: center; color: #4b2e83; text-decoration: none; margin-right: 2px; }
+    .more { font-size: 11px; color: #4b2e83; text-decoration: none; }
     .chart { display: flex; gap: 6px; align-items: flex-end; height: 120px; padding: 0 48px; }
     .bar { width: 48px; border-radius: 6px 6px 0 0; }
   </style>
@@ -57,9 +61,13 @@
   </div>
 
   <section class="cards">
-    <div class="card"><h3>Housing</h3><p>Apply for fall housing, find roommates, and learn about residence halls.</p></div>
-    <div class="card"><h3>Clubs</h3><p>From gaming to gardening, find a club that matches your interests.</p></div>
-    <div class="card"><h3>Dining</h3><p>See today's menus, hours, and meal plan options across campus.</p></div>
+    <div class="card"><img src="images/campus-library.svg"><h3>Housing</h3><p>Apply for fall housing, find roommates, and learn about residence halls. <a class="more" href="#housing">→</a></p></div>
+    <div class="card"><img src="images/student-club-fair.svg"><h3>Clubs</h3><p>From gaming to gardening, find a club that matches your interests. <a class="more" href="#clubs">→</a></p></div>
+    <div class="card"><img src="images/dining-hall.svg"><h3>Dining</h3><p>See today's menus, hours, and meal plan options across campus. <a class="more" href="#dining">→</a></p></div>
   </section>
+
+  <nav class="pager" aria-label="More events">
+    <a href="#p1">‹</a><a href="#p1">1</a><a href="#p2">2</a><a href="#p3">3</a><a href="#p2">›</a>
+  </nav>
 </body>
 </html>

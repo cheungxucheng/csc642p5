@@ -195,7 +195,8 @@ function wire() {
   $("#oneClick").addEventListener("click", () => {
     $("#oneClickNote").hidden = false;
   });
-  $("#settingsBtn").addEventListener("click", () => toast("Settings are coming soon"));
+  wireSettingsMenu();
+  wireReport();
 }
 
 // ---------- Connect to the current tab ----------
@@ -244,7 +245,8 @@ async function connect() {
 (async () => {
   wire();
   const iconsReady = loadIcons();
-  const prefs = await chrome.storage.local.get(["lastPanel", "colorOpen"]);
+  const prefs = await chrome.storage.local.get(["lastPanel", "colorOpen", "mode"]);
+  setMode(prefs.mode || "user", false);
   await showPanel(prefs.lastPanel || "user");
   if (prefs.colorOpen) {
     const h = $('.category[data-cat="color"] .cat-header');
@@ -253,5 +255,308 @@ async function connect() {
   }
   await connect();
   render();
+  await restoreReport();
   await iconsReady;
 })();
+
+
+// =====================================================================
+// Settings menu: switch between User mode and Developer mode
+// =====================================================================
+function setMode(mode, persist = true) {
+  document.body.dataset.mode = mode;
+  $$(".menu-item").forEach((m) => m.setAttribute("aria-checked", String(m.dataset.mode === mode)));
+  $("#thisPage").textContent = mode === "developer" ? "DEVELOPER MODE · THIS PAGE" : "THIS PAGE";
+  $("#privacyText").textContent =
+    mode === "developer" ? "On-device scan · Your data stays here" : "On-device · Your data stays here";
+  if (persist) chrome.storage.local.set({ mode });
+}
+
+function wireSettingsMenu() {
+  const btn = $("#settingsBtn");
+  const menu = $("#settingsMenu");
+  const close = () => {
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    btn.setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) $('.menu-item[aria-checked="true"]', menu)?.focus();
+  });
+  $$(".menu-item", menu).forEach((item) =>
+    item.addEventListener("click", () => {
+      setMode(item.dataset.mode);
+      close();
+      toast(item.dataset.mode === "developer" ? "Developer mode" : "User mode");
+    })
+  );
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !menu.contains(e.target)) close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.hidden) {
+      close();
+      btn.focus();
+    }
+  });
+}
+
+// =====================================================================
+// Developer mode: Accessibility Report
+// =====================================================================
+const STEP_PCT = [12, 45, 78];
+let report = null; // { url, screen, before, after, applied, title }
+
+function reportKey() {
+  return "scan:" + (tab && tab.id);
+}
+
+async function saveReport() {
+  if (!tab) return;
+  if (report) await chrome.storage.session.set({ [reportKey()]: report });
+  else await chrome.storage.session.remove(reportKey());
+}
+
+function showScreen(name) {
+  $("#devPanel").dataset.screen = name;
+  $("#devPanel").scrollTop = 0;
+}
+
+function ringSvg(score, color) {
+  const r = 38;
+  const c = 2 * Math.PI * r;
+  const off = c * (1 - score / 100);
+  return (
+    `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">` +
+    `<circle cx="42" cy="42" r="${r}" fill="none" stroke="#eee8fc" stroke-width="8"/>` +
+    `<circle class="ring-arc" cx="42" cy="42" r="${r}" fill="none" stroke="${color}" stroke-width="8" ` +
+    `stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>` +
+    `<div class="score-num"><b>${score}</b><small>out of 100</small></div>`
+  );
+}
+
+function pillFor(score) {
+  if (score >= 90) return { text: "Easy to use", cls: "pill good" };
+  if (score >= 50) return { text: "Could be easier to use", cls: "pill" };
+  return { text: "Hard to use for some people", cls: "pill bad" };
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+function renderResults() {
+  const b = report.before;
+  const n = b.issues.length;
+  $("#resultHeadline").textContent =
+    n === 0 ? "No problems found" : `We found ${n} thing${n === 1 ? "" : "s"} to improve`;
+  $("#ringBefore").innerHTML = ringSvg(b.score, "#7147c6");
+  $("#ringBefore").setAttribute("role", "img");
+  $("#ringBefore").setAttribute("aria-label", `Accessibility score ${b.score} out of 100`);
+  const pill = pillFor(b.score);
+  $("#scorePill").className = pill.cls;
+  $("#scorePill").textContent = pill.text;
+
+  const fixable = b.issues.filter((i) => i.fixable);
+  $("#scoreNote").textContent =
+    n === 0
+      ? "Nice work. Nothing to fix on this page."
+      : fixable.length
+      ? `Fixing these raises it to about ${b.projected}.`
+      : "These need a developer to fix in the site's code.";
+
+  $("#issues").innerHTML = b.issues
+    .map(
+      (i, k) => `<li><button class="issue" type="button" data-rule="${escapeHtml(i.id)}">
+        <span class="badge">${k + 1}</span>
+        <span class="issue-text">
+          <span class="issue-title">${escapeHtml(i.title)}</span>
+          <span class="issue-desc">${escapeHtml(i.desc)}</span>
+          <span class="issue-meta">${i.wcag && i.wcag.length ? "WCAG " + escapeHtml(i.wcag[0]) + " · " : ""}Show on page${i.fixable ? "" : ' · <span class="manual">Needs a developer</span>'}</span>
+        </span></button></li>`
+    )
+    .join("");
+  $$("#issues .issue").forEach((el) =>
+    el.addEventListener("click", async () => {
+      const res = await sendToTab({ type: "webassist:scan:locate", id: el.dataset.rule });
+      if (!res || !res.ok) toast("Couldn't find it on the page");
+    })
+  );
+
+  $("#fixBtn").hidden = fixable.length === 0;
+  $("#fixBtn").textContent = fixable.length === n ? "Fix these for me" : `Fix ${fixable.length} of these for me`;
+}
+
+function renderFixed() {
+  const { before, after, applied } = report;
+  $("#ringAfter").innerHTML = ringSvg(after.score, "#2f7d4f");
+  $("#ringAfter").setAttribute("role", "img");
+  $("#ringAfter").setAttribute("aria-label", `Accessibility score ${after.score} out of 100`);
+  const gain = after.score - before.score;
+  $("#gainPill").textContent = gain > 0 ? `+${gain} points` : "No change";
+  $("#gainPill").className = gain > 0 ? "pill good" : "pill";
+  $("#gainNote").textContent = `Up from ${before.score}. Green outlines briefly show what changed.`;
+  if (gain <= 0) $("#gainNote").textContent = `Was ${before.score}. Green outlines briefly show what changed.`;
+  $("#applied").innerHTML = applied
+    .map((t, k) => `<li><span class="badge green">${k + 1}</span><span>${escapeHtml(t)}</span></li>`)
+    .join("");
+}
+
+async function sendToTab(msg) {
+  try {
+    return await chrome.tabs.sendMessage(tab.id, msg);
+  } catch {
+    return null;
+  }
+}
+
+async function ensureScanner() {
+  const ping = await sendToTab({ type: "webassist:scan:ping" });
+  if (ping && ping.ok) return true;
+  await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    files: ["vendor/axe.min.js", "content/scan.js"]
+  });
+  return true;
+}
+
+function setProgress(step, label) {
+  const pct = STEP_PCT[step] ?? 100;
+  $("#progLabel").textContent = label;
+  $("#progPct").textContent = pct + "%";
+  $("#progFill").style.width = pct + "%";
+  $$("#checklist li").forEach((li, i) => {
+    li.dataset.state = i < step ? "done" : i === step ? "working" : "todo";
+  });
+}
+
+let scanRun = 0;
+async function startScan() {
+  if (!canEdit) {
+    toast("WebAssist can't scan this page");
+    return;
+  }
+  const run = ++scanRun;
+  const title = (tab.title || host || "this page").trim();
+  $("#scanTitle").textContent = `Checking ${title.length > 40 ? title.slice(0, 38) + "…" : title}…`;
+  setProgress(0, "Checking text…");
+  showScreen("scanning");
+
+  try {
+    await ensureScanner();
+  } catch {
+    toast("WebAssist can't scan this page");
+    showScreen("intro");
+    return;
+  }
+
+  const res = await sendToTab({ type: "webassist:scan:run" });
+  if (run !== scanRun) return; // cancelled or restarted
+  if (!res || !res.ok) {
+    toast("The scan didn't finish. Try again.");
+    showScreen("intro");
+    return;
+  }
+  setProgress(3, "Done");
+  $("#progLabel").textContent = "Done";
+  await new Promise((r) => setTimeout(r, 500));
+  if (run !== scanRun) return;
+
+  report = { url: tab.url, screen: "results", before: res };
+  await saveReport();
+  renderResults();
+  showScreen("results");
+}
+
+async function fixIssues() {
+  const ids = report.before.issues.filter((i) => i.fixable).map((i) => i.id);
+  const btn = $("#fixBtn");
+  btn.disabled = true;
+  btn.textContent = "Fixing…";
+  const res = await sendToTab({ type: "webassist:scan:fix", ids });
+  btn.disabled = false;
+  if (!res || !res.ok) {
+    toast("Couldn't apply fixes. Try scanning again.");
+    renderResults();
+    return;
+  }
+  report = { ...report, screen: "fixed", after: res.after, applied: res.applied };
+  await saveReport();
+  renderFixed();
+  showScreen("fixed");
+}
+
+async function undoFixes() {
+  await sendToTab({ type: "webassist:scan:undo" });
+  report = { ...report, screen: "results", after: null, applied: null };
+  await saveReport();
+  renderResults();
+  showScreen("results");
+  toast("Changes undone");
+}
+
+async function resetReport() {
+  scanRun++;
+  await sendToTab({ type: "webassist:scan:undo" });
+  report = null;
+  await saveReport();
+  showScreen("intro");
+}
+
+function wireReport() {
+  $("#scanBtn").addEventListener("click", startScan);
+  $("#rescanBtn").addEventListener("click", startScan);
+  $("#cancelScan").addEventListener("click", async () => {
+    scanRun++;
+    await sendToTab({ type: "webassist:scan:cancel" });
+    showScreen(report ? report.screen : "intro");
+    toast("Scan cancelled");
+  });
+  $("#fixBtn").addEventListener("click", fixIssues);
+  $("#undoBtn").addEventListener("click", undoFixes);
+  $("#showBtn").addEventListener("click", () => sendToTab({ type: "webassist:scan:show" }));
+
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg && msg.type === "webassist:scan:progress" && sender.tab && tab && sender.tab.id === tab.id) {
+      setProgress(msg.step, msg.label);
+    }
+  });
+
+  // In Developer mode, the footer Reset clears the report and undoes fixes.
+  const footerReset = $("#resetFooter");
+  footerReset.addEventListener(
+    "click",
+    (e) => {
+      if (document.body.dataset.mode !== "developer") return;
+      e.stopImmediatePropagation();
+      resetReport();
+      toast("Report cleared");
+    },
+    true
+  );
+}
+
+// Reopening the popup shows the last report for this tab, as long as the page
+// hasn't been reloaded or changed (a reload wipes on-page fixes and results).
+async function restoreReport() {
+  showScreen("intro");
+  if (!tab) return;
+  const saved = (await chrome.storage.session.get(reportKey()))[reportKey()];
+  if (!saved || saved.url !== tab.url) return;
+  const ping = await sendToTab({ type: "webassist:scan:ping" });
+  if (!ping || !ping.ok) {
+    await chrome.storage.session.remove(reportKey());
+    return;
+  }
+  report = saved;
+  if (report.screen === "fixed" && ping.fixed) {
+    renderFixed();
+    showScreen("fixed");
+  } else {
+    report.screen = "results";
+    renderResults();
+    showScreen("results");
+  }
+}

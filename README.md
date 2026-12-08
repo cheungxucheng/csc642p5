@@ -9,16 +9,16 @@ You need Google Chrome. There is no build step and nothing to install.
 1. **Get the code.** Clone this repo, or on GitHub click **Code → Download ZIP** and unzip it.
 2. Open Chrome and go to `chrome://extensions`.
 3. Turn on **Developer mode** (toggle in the top-right corner).
-4. Click **Load unpacked** and select the folder that contains `manifest.json`.
+4. Click **Load unpacked** and select the **`webassist`** folder inside this repo (the folder that contains `manifest.json`).
 5. Click the puzzle-piece icon in Chrome's toolbar and **pin WebAssist**.
 6. Open any website (or the demo page, below), then click the WebAssist icon.
 
 ### Demo page
 
-`demo/index.html` is a small test website with colored status labels, a bar chart and low-contrast text, so the Color settings are easy to see.
+`webassist/demo/index.html` is a small test website with colored status labels, a bar chart and low-contrast text, so the Color settings are easy to see.
 
 To open it, either:
-- run `python3 -m http.server 8000` inside the `demo` folder and visit `http://localhost:8000`, **or**
+- run `python3 -m http.server 8000` inside the `webassist/demo` folder and visit `http://localhost:8000`, **or**
 - open the file directly, after turning on **Allow access to file URLs** in WebAssist's **Details** page in `chrome://extensions`.
 
 ## Implemented features
@@ -43,19 +43,42 @@ To open it, either:
 - Everything runs on your device. No data leaves the browser.
 - The popup is keyboard accessible: arrow keys work on the choice groups and sliders.
 
-### Flow 2: Accessibility Report
+### Flow 2: Developer mode → Accessibility Report
 
-*In progress.*
+**Settings → Developer → Scan this page → Scan results → Fix these for me → Improvements applied**
+
+Switch to Developer mode from the **Settings** menu. (User mode doesn't include the scan.)
+
+1. **Scan this page** runs a real accessibility audit of the current page with [axe-core](https://github.com/dequelabs/axe-core), checking it against WCAG 2.x A/AA. Progress goes through three steps: text, images, then buttons & links.
+2. **Scan results** shows an accessibility score out of 100 and each problem in plain language, with its WCAG criterion (e.g. WCAG 1.4.3).
+   - Click an issue to scroll to it on the page and highlight it.
+   - Issues WebAssist can't fix on screen are labeled "Needs a developer."
+3. **Fix these for me** applies on-screen fixes for the issues it can handle:
+   - darker text for low contrast
+   - descriptions for images
+   - bigger tap areas for small links
+   - names for unlabeled links, buttons and form fields
+   - page language and page title
+
+   It then **re-scans** the page, so the new score is measured, not estimated. Green outlines briefly show what changed.
+4. **Undo changes** puts the page back exactly as it was. **Show changes again** replays the green outlines. **Reset** in the footer clears the report.
+
+Fixes only affect your screen. Reloading the page removes them. If you close and reopen the popup, the last report for that tab comes back.
+
+The demo page has built-in problems (photos without descriptions, light gray text, tiny page links, a mislabeled chart), so the report always has something to show.
 
 ## Project structure
 
 ```
-manifest.json        Chrome extension manifest (Manifest V3)
-popup/               The WebAssist popup (HTML, CSS, JS)
-content/color.js     Applies the Color settings to web pages
-icons/               Toolbar icons and Lucide UI icons
-fonts/               Inter font (bundled so the popup matches the design)
-demo/                Demo website for testing
+webassist/           The extension (load this folder in Chrome)
+  manifest.json        Chrome extension manifest (Manifest V3)
+  popup/               The WebAssist popup (HTML, CSS, JS)
+  content/color.js     Applies the Color settings to web pages
+  content/scan.js      Runs the accessibility scan and applies/undoes fixes
+  vendor/axe.min.js    axe-core 4.14.1 accessibility engine (MPL-2.0)
+  icons/               Toolbar icons and Lucide UI icons
+  fonts/               Inter font (bundled so the popup matches the design)
+  demo/                Demo website for testing
 ```
 
 ## Limitations
@@ -63,9 +86,13 @@ demo/                Demo website for testing
 - Chrome blocks all extensions on its own pages (`chrome://` pages, the new tab page, the Chrome Web Store) and in its built-in PDF viewer, so WebAssist can't change those.
 - Dark mode works by inverting colors. Sites with unusual styling, embedded frames (ads, video players) or canvas graphics may look slightly off.
 - Chrome limits extension popups to 600px tall, so the Customize panel scrolls. In the Figma prototype it is 857px tall.
-- Layout, Language, Text & Reading, Navigation, the one-click "Make this page accessible" button and Settings are shown, but they aren't functional yet.
+- The accessibility score is WebAssist's own summary, based on how many issues axe-core finds and how serious they are. It isn't an official WCAG score.
+- Automated scanning catches only part of WCAG. Some problems (like whether a description is accurate) still need a person to check.
+- Fixes are temporary, on-screen patches for the person using the extension. They don't change the website's code.
+- Layout, Language, Text & Reading, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
 
 ## Credits
 
+- Accessibility engine: [axe-core](https://github.com/dequelabs/axe-core) by Deque (MPL-2.0)
 - Icons: [Lucide](https://lucide.dev) (ISC license)
 - Font: [Inter](https://rsms.me/inter/) (SIL Open Font License), via Fontsource

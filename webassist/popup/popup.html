@@ -5,7 +5,7 @@
   <title>WebAssist</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body data-panel="user">
+<body data-panel="user" data-mode="user">
   <div class="panel">
     <!-- Extension header -->
     <header class="ext-header">
@@ -13,20 +13,33 @@
         <div class="brand-mark"><i data-icon="accessibility" class="ic-23"></i></div>
         <p class="brand-name">WebAssist</p>
       </div>
-      <button class="settings-btn" type="button" id="settingsBtn">
+      <button class="settings-btn" type="button" id="settingsBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="settingsMenu">
         <i data-icon="settings" class="ic-16"></i>
         <span>Settings</span>
       </button>
     </header>
+
+    <!-- Settings menu (Mode: User / Developer) -->
+    <div class="settings-menu" id="settingsMenu" role="menu" hidden>
+      <p class="menu-label">MODE</p>
+      <button class="menu-item" type="button" role="menuitemradio" data-mode="user">
+        <span class="mi-text"><span class="mi-title">User</span><span class="mi-sub">One-click fix &amp; customize</span></span>
+        <i data-icon="check" class="ic-16 mi-check"></i>
+      </button>
+      <button class="menu-item" type="button" role="menuitemradio" data-mode="developer">
+        <span class="mi-text"><span class="mi-title">Developer</span><span class="mi-sub">Accessibility scan, WCAG details &amp; fixes</span></span>
+        <i data-icon="check" class="ic-16 mi-check"></i>
+      </button>
+    </div>
 
     <!-- Page context -->
     <section class="page-context">
       <div class="current-site">
         <i data-icon="globe" class="ic-14"></i>
         <span id="siteHost">this page</span>
-        <span class="this-page">THIS PAGE</span>
+        <span class="this-page" id="thisPage">THIS PAGE</span>
       </div>
-      <div class="mode-select" role="tablist" aria-label="Mode">
+      <div class="mode-select user-only" role="tablist" aria-label="Mode">
         <button class="mode-option" type="button" role="tab" data-go="user" id="tabQuick">
           <i data-icon="scan-search" class="ic-16"></i><span>Quick fix</span>
         </button>
@@ -40,14 +53,14 @@
     <div class="notice" id="notice" hidden></div>
 
     <!-- Panel — User (Quick fix) -->
-    <section class="quick-fix" data-show="user">
+    <section class="quick-fix user-only" data-show="user">
       <p class="qf-headline">Make this page easier to use</p>
       <button class="btn-primary" type="button" id="oneClick">Make this page accessible</button>
       <p class="qf-note" id="oneClickNote" hidden>One-click fix is coming in the next update. Try Customize → Color for now.</p>
     </section>
 
     <!-- Panel — Customize -->
-    <section class="scroll-area" data-show="customize">
+    <section class="scroll-area user-only" data-show="customize">
       <div class="customize-content">
         <div class="intro">
           <p class="overline">Make this site work for you</p>
@@ -184,11 +197,93 @@
       </div>
     </section>
 
+
+    <!-- Developer mode panel: Accessibility Report -->
+    <section class="dev-panel dev-only" id="devPanel" data-screen="intro">
+
+      <!-- Scan introduction -->
+      <div class="dev-screen" data-screen-name="intro">
+        <div class="intro-block">
+          <p class="overline">Accessibility audit (WCAG)</p>
+          <p class="big-headline">Scan this page for accessibility issues.</p>
+          <p class="lead">Check contrast, images, navigation, and assistive-tech support, then review and apply fixes.</p>
+        </div>
+        <div class="scan-action">
+          <button class="btn-primary with-icon" type="button" id="scanBtn">
+            <i data-icon="scan-search" class="ic-18"></i><span>Scan this page</span>
+          </button>
+          <p class="hint">Takes a few seconds. Nothing changes until you say so.</p>
+        </div>
+      </div>
+
+      <!-- Scanning -->
+      <div class="dev-screen" data-screen-name="scanning">
+        <div class="intro-block tight">
+          <p class="overline">Scanning this page</p>
+          <p class="mid-headline" id="scanTitle">Checking this page…</p>
+          <p class="sub">This takes a few seconds. Nothing on the page changes.</p>
+        </div>
+        <div class="card progress-card" aria-live="polite">
+          <div class="progress-status"><span id="progLabel">Checking text…</span><span class="progress-pct" id="progPct">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+          <ul class="checklist" id="checklist">
+            <li data-state="todo"><span class="status-dot"></span>Text you can read</li>
+            <li data-state="todo"><span class="status-dot"></span>Images people can understand</li>
+            <li data-state="todo"><span class="status-dot"></span>Buttons &amp; links that make sense</li>
+          </ul>
+        </div>
+        <button class="btn-secondary" type="button" id="cancelScan">Cancel scan</button>
+      </div>
+
+      <!-- Scan results -->
+      <div class="dev-screen" data-screen-name="results">
+        <div class="intro-block results">
+          <p class="overline">Scan results</p>
+          <p class="result-headline" id="resultHeadline">We found 0 things to improve</p>
+        </div>
+        <div class="card score-card">
+          <div class="score-ring" id="ringBefore"></div>
+          <div class="score-details">
+            <p class="score-title">Accessibility score</p>
+            <span class="pill" id="scorePill"></span>
+            <p class="score-note" id="scoreNote"></p>
+          </div>
+        </div>
+        <ol class="issues" id="issues"></ol>
+        <div class="actions">
+          <button class="btn-primary" type="button" id="fixBtn">Fix these for me</button>
+          <button class="text-btn" type="button" id="rescanBtn">Scan again</button>
+        </div>
+      </div>
+
+      <!-- Improvements applied -->
+      <div class="dev-screen" data-screen-name="fixed">
+        <div class="intro-block results">
+          <p class="overline">Improvements applied</p>
+          <p class="result-headline">This page is easier to use now</p>
+        </div>
+        <div class="card score-card">
+          <div class="score-ring" id="ringAfter"></div>
+          <div class="score-details">
+            <p class="score-title">Accessibility score</p>
+            <span class="pill good" id="gainPill"></span>
+            <p class="score-note" id="gainNote"></p>
+          </div>
+        </div>
+        <ol class="card applied" id="applied"></ol>
+        <div class="actions">
+          <button class="btn-secondary" type="button" id="undoBtn">Undo changes</button>
+          <button class="text-btn" type="button" id="showBtn">Show changes again</button>
+          <p class="hint">Changes only apply on your screen.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- Extension footer -->
     <footer class="ext-footer">
       <div class="privacy">
         <i data-icon="shield-check" class="ic-13"></i>
-        <span>On-device · Your data stays here</span>
+        <span id="privacyText">On-device · Your data stays here</span>
       </div>
       <button class="link-btn" type="button" id="resetFooter">Reset</button>
     </footer>
