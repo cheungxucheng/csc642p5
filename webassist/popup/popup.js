@@ -22,7 +22,8 @@ const DEFAULTS = {
   highlighter: "off",
   bigButtons: false,
   bigCursor: false,
-  highlightInteractive: false
+  highlightInteractive: false,
+  quickFix: false
 };
 
 const HL_NAMES = { yellow: "Yellow", blue: "Blue", purple: "Purple", green: "Green" };
@@ -101,6 +102,12 @@ function render() {
 
   $("#readAloud").setAttribute("aria-checked", String(readingActive));
 
+  const qf = $("#oneClick");
+  if (!qf.disabled) {
+    qf.setAttribute("aria-pressed", String(!!settings.quickFix));
+    qf.textContent = settings.quickFix ? "On  ·  Turn off" : "Make this page accessible";
+  }
+
   $$(".toggle[data-setting]").forEach((t) => {
     t.setAttribute("aria-checked", String(!!settings[t.dataset.setting]));
   });
@@ -144,6 +151,8 @@ async function save(key, value, message) {
 
 async function resetAll() {
   if (!canEdit) return;
+  await chrome.tabs.sendMessage(tab.id, { type: "webassist:scan:undo" }).catch(() => {});
+  $("#oneClickNote").hidden = true;
   if (readingActive) {
     await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:stop" }).catch(() => {});
     readingActive = false;
@@ -262,9 +271,7 @@ function wire() {
   $("#resetAll").addEventListener("click", resetAll);
   $("#resetFooter").addEventListener("click", resetAll);
 
-  $("#oneClick").addEventListener("click", () => {
-    $("#oneClickNote").hidden = false;
-  });
+  $("#oneClick").addEventListener("click", toggleQuickFix);
   wireSettingsMenu();
   wireReport();
 }
@@ -733,8 +740,37 @@ async function summarize() {
   label.textContent = "Summarizing…";
   out.hidden = true;
 
+  // Chrome's Summarizer must be told which language to write in (English, Spanish or
+  // Japanese); leaving it out makes Chrome log an error. Create it first, while the
+  // click still counts as a user action (needed if Chrome has to download the model).
+  const lang = ["en", "es", "ja"].find((l) => (navigator.language || "en").startsWith(l)) || "en";
+  const options = {
+    type: "key-points",
+    format: "plain-text",
+    length: "short",
+    expectedInputLanguages: [lang],
+    expectedContextLanguages: [lang],
+    outputLanguage: lang
+  };
+  let summarizer = null;
+  try {
+    if ("Summarizer" in self && (await Summarizer.availability(options)) !== "unavailable") {
+      summarizer = await Summarizer.create({
+        ...options,
+        monitor(m) {
+          m.addEventListener("downloadprogress", (e) => {
+            label.textContent = `Getting ready… ${Math.round(e.loaded * 100)}%`;
+          });
+        }
+      });
+    }
+  } catch {
+    summarizer = null;
+  }
+
   const page = await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:text" }).catch(() => null);
   if (!page || !page.ok || !page.text.trim()) {
+    summarizer?.destroy?.();
     btn.disabled = false;
     label.textContent = "Summarize page";
     return toast("No text to summarize on this page");
@@ -742,24 +778,17 @@ async function summarize() {
 
   let points = null;
   let note = "";
-  try {
-    if ("Summarizer" in self && (await Summarizer.availability()) !== "unavailable") {
-      const summarizer = await Summarizer.create({
-        type: "key-points",
-        format: "plain-text",
-        length: "short",
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => {
-            label.textContent = `Getting ready… ${Math.round(e.loaded * 100)}%`;
-          });
-        }
-      });
+  if (summarizer) {
+    try {
+      label.textContent = "Summarizing…";
       const text = await summarizer.summarize(page.text.slice(0, 6000), { context: `A web page titled "${page.title}".` });
       points = text.split(/\n+/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean);
       note = "Summarized on your device with Chrome's built-in AI.";
+    } catch {
+      points = null;
+    } finally {
+      summarizer.destroy?.();
     }
-  } catch (e) {
-    points = null;
   }
   if (!points || !points.length) {
     points = extractiveSummary(page.text, 3);
@@ -836,4 +865,45 @@ function wireFind() {
     showFind(null);
     $("#findInput").focus();
   });
+}
+
+
+// =====================================================================
+// User mode: one-click "Make this page accessible"
+// Runs the same scan + fixes as Developer mode, without showing the details.
+// Stays on for this site (the background worker re-applies it on each page load).
+// =====================================================================
+async function toggleQuickFix() {
+  if (!canEdit) return toast("WebAssist can't change this page");
+  const btn = $("#oneClick");
+  const note = $("#oneClickNote");
+
+  if (settings.quickFix) {
+    await sendToTab({ type: "webassist:scan:undo" });
+    await save("quickFix", false, "Turned off");
+    note.hidden = true;
+    if (report) { report = null; await saveReport(); }
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Making this page easier…";
+  let res = null;
+  try {
+    await ensureScanner();
+    res = await sendToTab({ type: "webassist:scan:autofix" });
+  } catch {
+    res = null;
+  }
+  btn.disabled = false;
+  if (!res || !res.ok) {
+    render();
+    return toast("Couldn't fix this page. Try again.");
+  }
+  await save("quickFix", true);
+  note.hidden = false;
+  note.textContent =
+    res.applied.length || res.already
+      ? "This page is easier to use now. It stays on for this site."
+      : "This page already looks good. WebAssist will keep checking pages on this site.";
 }

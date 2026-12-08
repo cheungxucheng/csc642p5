@@ -23,6 +23,12 @@ To open it, either:
 
 ## Implemented features
 
+### Quick fix → "Make this page accessible" (one click)
+
+In User mode, one click runs the same scan and fixes as Developer mode, without the technical details: image descriptions, darker text, bigger tap areas, link and field labels, page language and title. The button then shows **On · Turn off**.
+- It **stays on for that website**. Every page you open on the site is fixed automatically when it loads.
+- **Turn off** (or **Reset**) undoes the fixes right away.
+
 ### Flow 1: Customize → Color
 
 **User Mode → Customize → Color → options**
@@ -103,6 +109,7 @@ The demo page has built-in problems (photos without descriptions, light gray tex
 ```
 webassist/           The extension (load this folder in Chrome)
   manifest.json        Chrome extension manifest (Manifest V3)
+  background.js        Keeps the one-click fix on for a site across page loads
   popup/               The WebAssist popup (HTML, CSS, JS)
   content/color.js     Applies the Color settings to web pages
   content/layout.js    Applies the Layout settings (mobile layout, page zoom)
@@ -129,7 +136,7 @@ webassist/           The extension (load this folder in Chrome)
 - Summarize uses Chrome's built-in AI (Summarizer API) only on supported Chrome versions and computers. Otherwise it shows a simpler key-sentence summary.
 - Text size changes apply to text already on the page. Content that loads later may need the setting toggled again.
 - Big buttons & links can shift some sites' layouts slightly, since clickable items get bigger.
-- Language and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
+- Language is shown but isn't functional yet.
 
 ## Credits
 

@@ -423,3 +423,8 @@ li[data-state="done"] .status-dot::after {
 .find-nav { display: flex; gap: 4px; }
 .icon-btn { width: 28px; height: 28px; border-radius: 100px; background: var(--purple-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; }
 .icon-btn:disabled { opacity: .4; cursor: default; }
+
+/* One-click button: On state (from Figma "One-click / On") */
+.one-click[aria-pressed="true"] { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); white-space: pre; }
+.one-click:disabled { opacity: .7; cursor: default; }
+.qf-note { margin-top: -6px; }

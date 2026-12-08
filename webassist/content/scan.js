@@ -340,7 +340,7 @@
     flash.timer = setTimeout(() => style.remove(), 3200);
   }
 
-  async function applyFixes(ids) {
+  async function applyFixes(ids, quiet = false) {
     const applied = [];
     for (const id of ids) {
       const copy = COPY[id];
@@ -348,7 +348,7 @@
       FIXERS[copy.fix](nodesFor(id));
       applied.push(copy.applied);
     }
-    flash();
+    if (!quiet) flash();
     return applied;
   }
 
@@ -389,6 +389,21 @@
           // Re-scan so the new score is real, not an estimate.
           const after = await runAll(() => {});
           reply({ ok: true, applied, after });
+        })
+        .catch((e) => reply({ ok: false, error: String(e.message || e) }));
+      return true;
+    }
+    if (msg.type === "webassist:scan:autofix") {
+      // One-click "Make this page accessible": scan, then quietly apply every fix we can.
+      if (undoStack.length) {
+        reply({ ok: true, applied: [], already: true });
+        return;
+      }
+      runAll(() => {})
+        .then(async (summary) => {
+          const ids = summary.issues.filter((i) => i.fixable).map((i) => i.id);
+          const applied = await applyFixes(ids, true);
+          reply({ ok: true, applied });
         })
         .catch((e) => reply({ ok: false, error: String(e.message || e) }));
       return true;
