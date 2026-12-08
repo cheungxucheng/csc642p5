@@ -34,10 +34,21 @@
       ],
       "js": [
         "content/color.js",
-        "content/layout.js"
+        "content/layout.js",
+        "content/reading.js"
       ],
       "run_at": "document_start",
       "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/*.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ]
 }

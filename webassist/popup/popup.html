@@ -195,12 +195,106 @@
         </div>
 
         <div class="category" data-cat="text">
-          <button class="cat-header" type="button" aria-expanded="false">
+          <button class="cat-header" type="button" aria-expanded="false" aria-controls="textSettings">
             <i data-icon="type" class="ic-20 cat-icon"></i>
             <span class="cat-text"><span class="cat-name">Text &amp; Reading</span><span class="cat-sub">Read aloud · Highlighter · Size, font &amp; spacing</span></span>
             <i data-icon="chevron-down" class="ic-16 chevron"></i>
           </button>
-          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+          <div class="cat-body settings" id="textSettings" hidden>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblRead">Read aloud</p>
+                <p class="s-desc">Hear the page while each word lights up</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblRead" id="readAloud"><span class="knob"></span></button>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <div class="s-label">
+                <p class="s-title" id="lblHl">Highlighter</p>
+                <p class="s-desc">Pick a color, then select text on the page</p>
+              </div>
+              <div class="hl-colors" role="radiogroup" aria-labelledby="lblHl" data-setting="highlighter">
+                <button type="button" role="radio" data-value="yellow" aria-label="Yellow" style="--c:#ffdb47"></button>
+                <button type="button" role="radio" data-value="blue" aria-label="Blue" style="--c:#91ccff"></button>
+                <button type="button" role="radio" data-value="purple" aria-label="Purple" style="--c:#c9adfa"></button>
+                <button type="button" role="radio" data-value="green" aria-label="Green" style="--c:#94d6a8"></button>
+              </div>
+              <p class="s-desc" id="hlStatus">Choose a color to highlight text.</p>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <div class="s-label">
+                <p class="s-title">Summarize</p>
+                <p class="s-desc">Get a short summary of this page</p>
+              </div>
+              <button class="btn-small" type="button" id="summarizeBtn"><i data-icon="sparkles" class="ic-16"></i><span>Summarize page</span></button>
+              <div class="summary" id="summary" hidden aria-live="polite"></div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblSize">Text size</p>
+              <div class="segmented" role="radiogroup" aria-labelledby="lblSize" data-setting="textSize">
+                <button type="button" role="radio" data-value="s" aria-label="Small">S</button>
+                <button type="button" role="radio" data-value="m" aria-label="Medium">M</button>
+                <button type="button" role="radio" data-value="l" aria-label="Large">L</button>
+                <button type="button" role="radio" data-value="xl" aria-label="Extra large">XL</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblFont">Font</p>
+              <div class="select-wrap">
+                <button class="select" type="button" id="fontSelect" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblFont fontValue">
+                  <span class="select-value" id="fontValue">Site default</span>
+                  <i data-icon="chevron-down" class="ic-16"></i>
+                </button>
+                <ul class="select-menu" id="fontMenu" role="listbox" aria-labelledby="lblFont" hidden>
+                  <li role="option" data-value="default" id="fontDefaultOpt">Site default</li>
+                  <li role="option" data-value="atkinson" style="font-family:'Atkinson Hyperlegible'">Atkinson Hyperlegible</li>
+                  <li role="option" data-value="inter">Inter</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblTc">Text color</p>
+              <div class="swatches" role="radiogroup" aria-labelledby="lblTc" data-setting="textColor">
+                <button type="button" role="radio" data-value="default" aria-label="Site default" class="swatch-default"></button>
+                <button type="button" role="radio" data-value="black" aria-label="Black" style="--c:#000000"></button>
+                <button type="button" role="radio" data-value="navy" aria-label="Navy" style="--c:#1b2a5a"></button>
+                <button type="button" role="radio" data-value="brown" aria-label="Brown" style="--c:#5c3a21"></button>
+                <button type="button" role="radio" data-value="purple" aria-label="Purple" style="--c:#5b2a86"></button>
+                <button type="button" role="radio" data-value="white" aria-label="White" style="--c:#ffffff"></button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblLs">Line spacing</p>
+              <div class="segmented" role="radiogroup" aria-labelledby="lblLs" data-setting="lineSpacing">
+                <button type="button" role="radio" data-value="1">1×</button>
+                <button type="button" role="radio" data-value="1.5">1.5×</button>
+                <button type="button" role="radio" data-value="2">2×</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title">Bold / Italic / Underline</p>
+              <div class="style-btns">
+                <button type="button" class="style-btn b" data-setting="bold" aria-pressed="false" aria-label="Bold">B</button>
+                <button type="button" class="style-btn i" data-setting="italic" aria-pressed="false" aria-label="Italic">I</button>
+                <button type="button" class="style-btn u" data-setting="underline" aria-pressed="false" aria-label="Underline">U</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="category" data-cat="navigation">

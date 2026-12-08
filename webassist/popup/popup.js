@@ -11,10 +11,26 @@ const DEFAULTS = {
   contrast: "default",
   brightness: 100,
   mobileLayout: false,
-  zoom: 100
+  zoom: 100,
+  textSize: "m",
+  font: "default",
+  textColor: "default",
+  lineSpacing: "1",
+  bold: false,
+  italic: false,
+  underline: false,
+  highlighter: "off"
 };
 
+const HL_NAMES = { yellow: "Yellow", blue: "Blue", purple: "Purple", green: "Green" };
+const FONT_NAMES = { default: "Site default", atkinson: "Atkinson Hyperlegible", inter: "Inter" };
+let siteFontName = "";
+let readingActive = false;
+
 const LABELS = {
+  textSize: { s: "Text size: small", m: "Text size: medium", l: "Text size: large", xl: "Text size: extra large" },
+  lineSpacing: { 1: "Line spacing: 1×", 1.5: "Line spacing: 1.5×", 2: "Line spacing: 2×" },
+  textColor: { default: "Text color: site default", black: "Text color: black", navy: "Text color: navy", brown: "Text color: brown", purple: "Text color: purple", white: "Text color: white" },
   theme: { light: "Light mode", dark: "Dark mode" },
   temperature: { off: "Color temperature off", warm: "Warm tint on", cool: "Cool tint on" },
   colorBlind: {
@@ -61,14 +77,28 @@ async function showPanel(name) {
 
 // ---------- Rendering ----------
 function render() {
-  $$(".segmented").forEach((group) => {
+  $$(".segmented, .swatches, .hl-colors").forEach((group) => {
     const key = group.dataset.setting;
     $$("button", group).forEach((btn) => {
       btn.setAttribute("aria-checked", String(btn.dataset.value === String(settings[key])));
     });
   });
 
-  $$(".toggle").forEach((t) => {
+  $$(".style-btn").forEach((b) => b.setAttribute("aria-pressed", String(!!settings[b.dataset.setting])));
+
+  const hl = settings.highlighter;
+  $("#hlStatus").textContent = HL_NAMES[hl]
+    ? `${HL_NAMES[hl]} highlighter is on. Select text on the page. Tap the color again to turn it off.`
+    : "Choose a color to highlight text.";
+
+  const fontLabel = (f) => (f === "default" && siteFontName ? `Site default (${siteFontName})` : FONT_NAMES[f]);
+  $("#fontValue").textContent = fontLabel(settings.font);
+  $("#fontDefaultOpt").textContent = fontLabel("default");
+  $$("#fontMenu li").forEach((li) => li.setAttribute("aria-selected", String(li.dataset.value === settings.font)));
+
+  $("#readAloud").setAttribute("aria-checked", String(readingActive));
+
+  $$(".toggle[data-setting]").forEach((t) => {
     t.setAttribute("aria-checked", String(!!settings[t.dataset.setting]));
   });
 
@@ -111,6 +141,11 @@ async function save(key, value, message) {
 
 async function resetAll() {
   if (!canEdit) return;
+  if (readingActive) {
+    await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:stop" }).catch(() => {});
+    readingActive = false;
+  }
+  $("#summary").hidden = true;
   settings = { ...DEFAULTS };
   render();
   await chrome.storage.local.remove("site:" + host);
@@ -169,7 +204,7 @@ function wire() {
     });
   });
 
-  $$(".toggle").forEach((t) => {
+  $$(".toggle[data-setting]").forEach((t) => {
     t.addEventListener("click", () => {
       const key = t.dataset.setting;
       const on = !settings[key];
@@ -202,6 +237,8 @@ function wire() {
       if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setIndex(i - 1); }
     });
   });
+
+  wireReading();
 
   $$(".stepper").forEach((st) => {
     const key = st.dataset.setting;
@@ -252,7 +289,7 @@ async function connect() {
     canEdit = true;
   } catch {
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js", "content/layout.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js", "content/layout.js", "content/reading.js"] });
       canEdit = true;
     } catch {
       canEdit = false;
@@ -266,6 +303,14 @@ async function connect() {
 
   const data = await chrome.storage.local.get("site:" + host);
   settings = { ...DEFAULTS, ...(data["site:" + host] || {}) };
+
+  if (canEdit) {
+    const st = await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:state" }).catch(() => null);
+    if (st && st.ok) {
+      readingActive = st.reading;
+      siteFontName = st.font || "";
+    }
+  }
 }
 
 // ---------- Start ----------
@@ -588,4 +633,153 @@ async function restoreReport() {
     renderResults();
     showScreen("results");
   }
+}
+
+
+// =====================================================================
+// Text & Reading
+// =====================================================================
+function wireReading() {
+  // Highlighter colors: tap a color to turn it on, tap it again to turn it off.
+  $$(".hl-colors button").forEach((b) =>
+    b.addEventListener("click", () => {
+      const next = settings.highlighter === b.dataset.value ? "off" : b.dataset.value;
+      save("highlighter", next, next === "off" ? "Highlighter off" : `${HL_NAMES[next]} highlighter on`);
+    })
+  );
+
+  // Text color swatches
+  $$(".swatches button").forEach((b) =>
+    b.addEventListener("click", () => save("textColor", b.dataset.value, LABELS.textColor[b.dataset.value]))
+  );
+
+  // Bold / Italic / Underline
+  $$(".style-btn").forEach((b) =>
+    b.addEventListener("click", () => {
+      const key = b.dataset.setting;
+      const on = !settings[key];
+      save(key, on, `${b.getAttribute("aria-label")} ${on ? "on" : "off"}`);
+    })
+  );
+
+  // Font menu
+  const sel = $("#fontSelect");
+  const menu = $("#fontMenu");
+  const closeMenu = () => {
+    menu.hidden = true;
+    sel.setAttribute("aria-expanded", "false");
+  };
+  sel.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    sel.setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) ($('li[aria-selected="true"]', menu) || $("li", menu)).focus();
+  });
+  $$("li", menu).forEach((li) => {
+    li.tabIndex = -1;
+    const choose = () => {
+      save("font", li.dataset.value, `Font: ${FONT_NAMES[li.dataset.value]}`);
+      closeMenu();
+      sel.focus();
+    };
+    li.addEventListener("click", choose);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); }
+      if (e.key === "ArrowDown") { e.preventDefault(); (li.nextElementSibling || li).focus(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); (li.previousElementSibling || li).focus(); }
+      if (e.key === "Escape") { closeMenu(); sel.focus(); }
+    });
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !menu.contains(e.target)) closeMenu();
+  });
+
+  // Read aloud (an action on the page, not a saved setting)
+  $("#readAloud").addEventListener("click", async () => {
+    if (!canEdit) return toast("WebAssist can't change this page");
+    const type = readingActive ? "webassist:reading:stop" : "webassist:reading:start";
+    const res = await chrome.tabs.sendMessage(tab.id, { type }).catch(() => null);
+    if (!res || !res.ok) {
+      toast(res && res.error === "no-text" ? "No text to read on this page" : "Couldn't start reading");
+      return;
+    }
+    readingActive = !readingActive;
+    render();
+    toast(readingActive ? "Reading aloud. Press Esc on the page to stop." : "Stopped reading");
+  });
+
+  $("#summarizeBtn").addEventListener("click", summarize);
+}
+
+// Summarize with Chrome's built-in on-device AI when available;
+// otherwise fall back to picking the page's most important sentences.
+async function summarize() {
+  if (!canEdit) return toast("WebAssist can't read this page");
+  const btn = $("#summarizeBtn");
+  const out = $("#summary");
+  const label = $("span", btn);
+  btn.disabled = true;
+  label.textContent = "Summarizing…";
+  out.hidden = true;
+
+  const page = await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:text" }).catch(() => null);
+  if (!page || !page.ok || !page.text.trim()) {
+    btn.disabled = false;
+    label.textContent = "Summarize page";
+    return toast("No text to summarize on this page");
+  }
+
+  let points = null;
+  let note = "";
+  try {
+    if ("Summarizer" in self && (await Summarizer.availability()) !== "unavailable") {
+      const summarizer = await Summarizer.create({
+        type: "key-points",
+        format: "plain-text",
+        length: "short",
+        monitor(m) {
+          m.addEventListener("downloadprogress", (e) => {
+            label.textContent = `Getting ready… ${Math.round(e.loaded * 100)}%`;
+          });
+        }
+      });
+      const text = await summarizer.summarize(page.text.slice(0, 6000), { context: `A web page titled "${page.title}".` });
+      points = text.split(/\n+/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean);
+      note = "Summarized on your device with Chrome's built-in AI.";
+    }
+  } catch (e) {
+    points = null;
+  }
+  if (!points || !points.length) {
+    points = extractiveSummary(page.text, 3);
+    note = "Quick summary: the page's key sentences.";
+  }
+
+  out.innerHTML = `<ul>${points.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul><p class="sum-note">${escapeHtml(note)}</p>`;
+  out.hidden = false;
+  btn.disabled = false;
+  label.textContent = "Summarize page";
+}
+
+function extractiveSummary(text, n) {
+  // Split block by block first so headings don't run into the next paragraph.
+  const sentences = text
+    .split(/\n+/)
+    .flatMap((line) => line.replace(/\s+/g, " ").trim().match(/[^.!?]+(?:[.!?]+|$)/g) || [])
+    .map((s) => s.replace(/\s*[→›»]+\s*$/, "").trim())
+    .filter((s) => s.split(" ").length >= 6);
+  if (sentences.length <= n) return sentences.length ? sentences : [text.slice(0, 200).trim() + "…"];
+  const stop = new Set("the a an and or but of to in on for with is are was were be been it this that as at by from your you our we they their its".split(" "));
+  const freq = {};
+  for (const w of text.toLowerCase().match(/[a-z']+/g) || []) if (!stop.has(w) && w.length > 2) freq[w] = (freq[w] || 0) + 1;
+  const scored = sentences.map((s, i) => {
+    const words = s.toLowerCase().match(/[a-z']+/g) || [];
+    const score = words.reduce((t, w) => t + (freq[w] || 0), 0) / Math.max(words.length, 1);
+    return { s, i, score: score + (i === 0 ? 1 : 0) };
+  });
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .sort((a, b) => a.i - b.i)
+    .map((x) => x.s);
 }

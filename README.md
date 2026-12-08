@@ -52,6 +52,19 @@ To open it, either:
 
 Like Color, Layout settings apply instantly and are saved per website.
 
+### Customize → Text & Reading
+
+| Setting | What it does |
+|---|---|
+| Read aloud | Reads the page out loud with a player at the bottom of the screen. The current sentence and each word light up as they're read. Pause/play, change speed (0.75×–1.5×), or press Esc to stop |
+| Highlighter | Pick a color (yellow, blue, purple, green), then select text on the page to highlight it. Tap the color again to turn it off |
+| Summarize | Gives a short summary of the page. It uses Chrome's built-in on-device AI when available; otherwise it picks out the page's key sentences |
+| Text size | S, M, L or XL |
+| Font | Site default, Atkinson Hyperlegible (designed for low vision) or Inter |
+| Text color | Site default, black, navy, brown, purple or white |
+| Line spacing | 1×, 1.5× or 2× |
+| Bold / Italic / Underline | Makes all text bold, italic or underlined |
+
 ### Flow 2: Developer mode → Accessibility Report
 
 **Settings → Developer → Scan this page → Scan results → Fix these for me → Improvements applied**
@@ -84,6 +97,7 @@ webassist/           The extension (load this folder in Chrome)
   popup/               The WebAssist popup (HTML, CSS, JS)
   content/color.js     Applies the Color settings to web pages
   content/layout.js    Applies the Layout settings (mobile layout, page zoom)
+  content/reading.js   Text & Reading: text styles, highlighter, read aloud, page text for summaries
   content/scan.js      Runs the accessibility scan and applies/undoes fixes
   vendor/axe.min.js    axe-core 4.14.1 accessibility engine (MPL-2.0)
   icons/               Toolbar icons and Lucide UI icons
@@ -100,10 +114,14 @@ webassist/           The extension (load this folder in Chrome)
 - Automated scanning catches only part of WCAG. Some problems (like whether a description is accurate) still need a person to check.
 - Fixes are temporary, on-screen patches for the person using the extension. They don't change the website's code.
 - Mobile layout works best on simple, article-style pages. Sites with complex layouts may look cramped or have overlapping parts.
-- Language, Text & Reading, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
+- Read aloud uses the voices installed on your computer. With some online voices, the word-by-word highlight may not follow along (the sentence highlight still works).
+- Highlights are cleared when the page reloads.
+- Summarize uses Chrome's built-in AI (Summarizer API) only on supported Chrome versions and computers. Otherwise it shows a simpler key-sentence summary.
+- Text size changes apply to text already on the page. Content that loads later may need the setting toggled again.
+- Language, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
 
 ## Credits
 
 - Accessibility engine: [axe-core](https://github.com/dequelabs/axe-core) by Deque (MPL-2.0)
 - Icons: [Lucide](https://lucide.dev) (ISC license)
-- Font: [Inter](https://rsms.me/inter/) (SIL Open Font License), via Fontsource
+- Fonts: [Inter](https://rsms.me/inter/) and [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) (SIL Open Font License), via Fontsource
