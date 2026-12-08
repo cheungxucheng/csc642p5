@@ -35,7 +35,8 @@
       "js": [
         "content/color.js",
         "content/layout.js",
-        "content/reading.js"
+        "content/reading.js",
+        "content/navigation.js"
       ],
       "run_at": "document_start",
       "all_frames": false

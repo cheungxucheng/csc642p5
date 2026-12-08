@@ -19,7 +19,10 @@ const DEFAULTS = {
   bold: false,
   italic: false,
   underline: false,
-  highlighter: "off"
+  highlighter: "off",
+  bigButtons: false,
+  bigCursor: false,
+  highlightInteractive: false
 };
 
 const HL_NAMES = { yellow: "Yellow", blue: "Blue", purple: "Purple", green: "Green" };
@@ -146,6 +149,8 @@ async function resetAll() {
     readingActive = false;
   }
   $("#summary").hidden = true;
+  showFind(null);
+  $("#findInput").value = "";
   settings = { ...DEFAULTS };
   render();
   await chrome.storage.local.remove("site:" + host);
@@ -239,6 +244,7 @@ function wire() {
   });
 
   wireReading();
+  wireFind();
 
   $$(".stepper").forEach((st) => {
     const key = st.dataset.setting;
@@ -289,7 +295,7 @@ async function connect() {
     canEdit = true;
   } catch {
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js", "content/layout.js", "content/reading.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js", "content/layout.js", "content/reading.js", "content/navigation.js"] });
       canEdit = true;
     } catch {
       canEdit = false;
@@ -305,6 +311,11 @@ async function connect() {
   settings = { ...DEFAULTS, ...(data["site:" + host] || {}) };
 
   if (canEdit) {
+    const fs = await chrome.tabs.sendMessage(tab.id, { type: "webassist:find:state" }).catch(() => null);
+    if (fs && fs.ok && fs.query) {
+      $("#findInput").value = fs.query;
+      showFind(fs);
+    }
     const st = await chrome.tabs.sendMessage(tab.id, { type: "webassist:reading:state" }).catch(() => null);
     if (st && st.ok) {
       readingActive = st.reading;
@@ -782,4 +793,47 @@ function extractiveSummary(text, n) {
     .slice(0, n)
     .sort((a, b) => a.i - b.i)
     .map((x) => x.s);
+}
+
+
+// =====================================================================
+// Navigation: Find in page
+// =====================================================================
+function showFind(res) {
+  const box = $("#findResult");
+  if (!res || !res.query) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.classList.toggle("none", res.count === 0);
+  $("#findText").textContent =
+    res.count === 0
+      ? `No matches for "${res.query}"`
+      : res.count === 1
+      ? "1 match highlighted on this page"
+      : `${res.count} matches highlighted on this page · ${res.index} of ${res.count}`;
+  $("#findPrev").disabled = $("#findNext").disabled = res.count < 2;
+}
+
+function wireFind() {
+  const send = (msg) => chrome.tabs.sendMessage(tab.id, msg).catch(() => null);
+  $("#findForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!canEdit) return toast("WebAssist can't search this page");
+    const q = $("#findInput").value.trim();
+    if (!q) {
+      await send({ type: "webassist:find:clear" });
+      return showFind(null);
+    }
+    showFind(await send({ type: "webassist:find:run", query: q }));
+  });
+  $("#findNext").addEventListener("click", async () => showFind(await send({ type: "webassist:find:step", dir: 1 })));
+  $("#findPrev").addEventListener("click", async () => showFind(await send({ type: "webassist:find:step", dir: -1 })));
+  $("#findClear").addEventListener("click", async () => {
+    await send({ type: "webassist:find:clear" });
+    $("#findInput").value = "";
+    showFind(null);
+    $("#findInput").focus();
+  });
 }

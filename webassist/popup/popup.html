@@ -298,12 +298,54 @@
         </div>
 
         <div class="category" data-cat="navigation">
-          <button class="cat-header" type="button" aria-expanded="false">
+          <button class="cat-header" type="button" aria-expanded="false" aria-controls="navSettings">
             <i data-icon="mouse-pointer-2" class="ic-20 cat-icon"></i>
             <span class="cat-text"><span class="cat-name">Navigation</span><span class="cat-sub">Big buttons · Big cursor · Find · Highlight</span></span>
             <i data-icon="chevron-down" class="ic-16 chevron"></i>
           </button>
-          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+          <div class="cat-body settings" id="navSettings" hidden>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblBigBtn">Big buttons &amp; links</p>
+                <p class="s-desc">Make everything you can click larger</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblBigBtn" data-setting="bigButtons" data-name="Big buttons &amp; links"><span class="knob"></span></button>
+            </div>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblCursor">Big mouse cursor</p>
+                <p class="s-desc">A larger, easier-to-see pointer</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblCursor" data-setting="bigCursor" data-name="Big mouse cursor"><span class="knob"></span></button>
+            </div>
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblFind">Find in page</p>
+              <form class="find-field" id="findForm" role="search" aria-labelledby="lblFind">
+                <i data-icon="search" class="ic-16"></i>
+                <input type="search" id="findInput" placeholder="Search words on this page" aria-labelledby="lblFind" autocomplete="off">
+                <button type="submit" class="find-btn">Find</button>
+              </form>
+              <div class="find-result" id="findResult" hidden>
+                <span id="findText" aria-live="polite"></span>
+                <span class="find-nav">
+                  <button type="button" class="icon-btn" id="findPrev" aria-label="Previous match"><i data-icon="chevron-up" class="ic-16"></i></button>
+                  <button type="button" class="icon-btn" id="findNext" aria-label="Next match"><i data-icon="chevron-down" class="ic-16"></i></button>
+                  <button type="button" class="icon-btn" id="findClear" aria-label="Clear search"><i data-icon="x" class="ic-16"></i></button>
+                </span>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblHi">Highlight interactive</p>
+                <p class="s-desc">Outline buttons, links, and fields</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblHi" data-setting="highlightInteractive" data-name="Highlight interactive"><span class="knob"></span></button>
+            </div>
+          </div>
         </div>
 
         <button class="btn-secondary" type="button" id="resetAll">

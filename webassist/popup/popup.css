@@ -399,3 +399,27 @@ li[data-state="done"] .status-dot::after {
 .style-btn.i { font-style: italic; }
 .style-btn.u { text-decoration: underline; }
 .style-btn[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); color: var(--white); }
+
+/* ---------- Navigation ---------- */
+.find-field {
+  display: flex; align-items: center; gap: 10px; height: 46px; padding: 4px 4px 4px 16px;
+  background: var(--white); border: 1px solid #dcd4ee; border-radius: 100px;
+}
+.find-field:focus-within { border-color: var(--purple); }
+.find-field i { color: var(--muted); }
+.find-field input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: none;
+  font: inherit; font-size: 14px; color: var(--ink);
+}
+.find-field input::placeholder { color: #9a92aa; }
+.find-field input::-webkit-search-cancel-button { display: none; }
+.find-btn {
+  height: 36px; padding: 0 16px; border-radius: 100px; flex-shrink: 0;
+  background: var(--purple); border: 1px solid var(--purple); color: var(--white); font-weight: 600; font-size: 13px;
+}
+.find-result { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.find-result #findText { font-weight: 500; font-size: 14px; color: var(--purple); }
+.find-result.none #findText { color: var(--muted); }
+.find-nav { display: flex; gap: 4px; }
+.icon-btn { width: 28px; height: 28px; border-radius: 100px; background: var(--purple-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.icon-btn:disabled { opacity: .4; cursor: default; }

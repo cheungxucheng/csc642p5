@@ -65,6 +65,15 @@ Like Color, Layout settings apply instantly and are saved per website.
 | Line spacing | 1×, 1.5× or 2× |
 | Bold / Italic / Underline | Makes all text bold, italic or underlined |
 
+### Customize → Navigation
+
+| Setting | What it does |
+|---|---|
+| Big buttons & links | Makes everything you can click at least 44×44 px with more padding |
+| Big mouse cursor | A large black pointer with a white edge, plus a large hand over links and buttons |
+| Find in page | Type a word and press Find: every match is highlighted in yellow, the current one in orange. Step through matches with ↑ ↓, or clear with × |
+| Highlight interactive | Draws an orange outline around every link, button and form field |
+
 ### Flow 2: Developer mode → Accessibility Report
 
 **Settings → Developer → Scan this page → Scan results → Fix these for me → Improvements applied**
@@ -98,6 +107,7 @@ webassist/           The extension (load this folder in Chrome)
   content/color.js     Applies the Color settings to web pages
   content/layout.js    Applies the Layout settings (mobile layout, page zoom)
   content/reading.js   Text & Reading: text styles, highlighter, read aloud, page text for summaries
+  content/navigation.js  Navigation: big buttons, big cursor, interactive outlines, find in page
   content/scan.js      Runs the accessibility scan and applies/undoes fixes
   vendor/axe.min.js    axe-core 4.14.1 accessibility engine (MPL-2.0)
   icons/               Toolbar icons and Lucide UI icons
@@ -118,7 +128,8 @@ webassist/           The extension (load this folder in Chrome)
 - Highlights are cleared when the page reloads.
 - Summarize uses Chrome's built-in AI (Summarizer API) only on supported Chrome versions and computers. Otherwise it shows a simpler key-sentence summary.
 - Text size changes apply to text already on the page. Content that loads later may need the setting toggled again.
-- Language, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
+- Big buttons & links can shift some sites' layouts slightly, since clickable items get bigger.
+- Language and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
 
 ## Credits
 
