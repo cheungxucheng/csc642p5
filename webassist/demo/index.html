@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebAssist Demo — Campus Life</title>
+  <style>
+    body { margin: 0; font-family: Georgia, serif; background: #fff; color: #222; }
+    header { background: #4b2e83; color: #fff; padding: 24px 48px; display: flex; justify-content: space-between; align-items: center; }
+    header nav a { color: #e8d9ff; margin-left: 24px; text-decoration: none; font-family: Arial, sans-serif; }
+    .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; padding: 48px; align-items: center; }
+    .hero h1 { font-size: 44px; margin: 0 0 12px; }
+    .hero p { font-size: 18px; line-height: 1.6; color: #555; }
+    .photo { height: 280px; border-radius: 16px; background: linear-gradient(135deg, #f7b733, #fc4a1a 45%, #4b2e83); }
+    .status { padding: 0 48px 24px; display: flex; gap: 16px; font-family: Arial, sans-serif; }
+    .pill { padding: 10px 18px; border-radius: 100px; font-weight: bold; }
+    .ok { background: #2e9e44; color: #fff; }
+    .bad { background: #d93025; color: #fff; }
+    .info { background: #1a73e8; color: #fff; }
+    .low-contrast { padding: 0 48px; color: #aaa; font-family: Arial, sans-serif; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 32px 48px 64px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 24px; }
+    .card h3 { margin-top: 0; }
+    .chart { display: flex; gap: 6px; align-items: flex-end; height: 120px; padding: 0 48px; }
+    .bar { width: 48px; border-radius: 6px 6px 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong style="font-size:22px">Campus Life</strong>
+    <nav><a href="#">Housing</a><a href="#">Clubs</a><a href="#">Events</a><a href="#">Dining</a></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Find your people on campus</h1>
+      <p>Over 300 student clubs, weekly events, and a community that's ready when you are. Explore what's happening this week and get involved.</p>
+    </div>
+    <div class="photo" role="img" aria-label="Colorful campus banner"></div>
+  </section>
+
+  <div class="status">
+    <span class="pill ok">Registration open</span>
+    <span class="pill bad">Housing deadline passed</span>
+    <span class="pill info">New events added</span>
+  </div>
+
+  <p class="low-contrast">This light gray text is hard to read. Try turning Contrast up in WebAssist.</p>
+
+  <h2 style="padding:24px 48px 8px;margin:0">Club sign-ups by month</h2>
+  <div class="chart" aria-label="Bar chart">
+    <div class="bar" style="height:60%;background:#d93025"></div>
+    <div class="bar" style="height:85%;background:#2e9e44"></div>
+    <div class="bar" style="height:45%;background:#f9ab00"></div>
+    <div class="bar" style="height:95%;background:#1a73e8"></div>
+    <div class="bar" style="height:70%;background:#9334e6"></div>
+  </div>
+
+  <section class="cards">
+    <div class="card"><h3>Housing</h3><p>Apply for fall housing, find roommates, and learn about residence halls.</p></div>
+    <div class="card"><h3>Clubs</h3><p>From gaming to gardening, find a club that matches your interests.</p></div>
+    <div class="card"><h3>Dining</h3><p>See today's menus, hours, and meal plan options across campus.</p></div>
+  </section>
+</body>
+</html>

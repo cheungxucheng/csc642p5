@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebAssist</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body data-panel="user">
+  <div class="panel">
+    <!-- Extension header -->
+    <header class="ext-header">
+      <div class="brand">
+        <div class="brand-mark"><i data-icon="accessibility" class="ic-23"></i></div>
+        <p class="brand-name">WebAssist</p>
+      </div>
+      <button class="settings-btn" type="button" id="settingsBtn">
+        <i data-icon="settings" class="ic-16"></i>
+        <span>Settings</span>
+      </button>
+    </header>
+
+    <!-- Page context -->
+    <section class="page-context">
+      <div class="current-site">
+        <i data-icon="globe" class="ic-14"></i>
+        <span id="siteHost">this page</span>
+        <span class="this-page">THIS PAGE</span>
+      </div>
+      <div class="mode-select" role="tablist" aria-label="Mode">
+        <button class="mode-option" type="button" role="tab" data-go="user" id="tabQuick">
+          <i data-icon="scan-search" class="ic-16"></i><span>Quick fix</span>
+        </button>
+        <button class="mode-option" type="button" role="tab" data-go="customize" id="tabCustomize">
+          <i data-icon="sliders-horizontal" class="ic-16"></i><span>Customize</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Notice shown when WebAssist can't reach the page -->
+    <div class="notice" id="notice" hidden></div>
+
+    <!-- Panel — User (Quick fix) -->
+    <section class="quick-fix" data-show="user">
+      <p class="qf-headline">Make this page easier to use</p>
+      <button class="btn-primary" type="button" id="oneClick">Make this page accessible</button>
+      <p class="qf-note" id="oneClickNote" hidden>One-click fix is coming in the next update. Try Customize → Color for now.</p>
+    </section>
+
+    <!-- Panel — Customize -->
+    <section class="scroll-area" data-show="customize">
+      <div class="customize-content">
+        <div class="intro">
+          <p class="overline">Make this site work for you</p>
+          <p class="intro-text">Changes apply only on your screen. The original site stays the same.</p>
+        </div>
+
+        <div class="category" data-cat="layout">
+          <button class="cat-header" type="button" aria-expanded="false">
+            <i data-icon="layout" class="ic-20 cat-icon"></i>
+            <span class="cat-text"><span class="cat-name">Layout</span><span class="cat-sub">Mobile layout · Page zoom</span></span>
+            <i data-icon="chevron-down" class="ic-16 chevron"></i>
+          </button>
+          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+        </div>
+
+        <div class="category" data-cat="language">
+          <button class="cat-header" type="button" aria-expanded="false">
+            <i data-icon="languages" class="ic-20 cat-icon"></i>
+            <span class="cat-text"><span class="cat-name">Language</span><span class="cat-sub">Translate · Revert · Auto-translate</span></span>
+            <i data-icon="chevron-down" class="ic-16 chevron"></i>
+          </button>
+          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+        </div>
+
+        <!-- Category / Color -->
+        <div class="category" data-cat="color">
+          <button class="cat-header" type="button" aria-expanded="false" aria-controls="colorSettings">
+            <i data-icon="palette" class="ic-20 cat-icon"></i>
+            <span class="cat-text"><span class="cat-name">Color</span><span class="cat-sub">Light/Dark · Color blind · Filters · Contrast</span></span>
+            <i data-icon="chevron-down" class="ic-16 chevron"></i>
+          </button>
+          <div class="cat-body settings" id="colorSettings" hidden>
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblTheme">Light / Dark mode</p>
+              <div class="segmented" role="radiogroup" aria-labelledby="lblTheme" data-setting="theme">
+                <button type="button" role="radio" data-value="light">Light</button>
+                <button type="button" role="radio" data-value="dark">Dark</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblGray">Grayscale</p>
+                <p class="s-desc">Show the page in black and white</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblGray" data-setting="grayscale"><span class="knob"></span></button>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <div class="s-label">
+                <p class="s-title" id="lblTemp">Color temperature</p>
+                <p class="s-desc">Warm or cool tint for the whole page</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="lblTemp" data-setting="temperature">
+                <button type="button" role="radio" data-value="off">Off</button>
+                <button type="button" role="radio" data-value="warm">Warm</button>
+                <button type="button" role="radio" data-value="cool">Cool</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <div class="s-label">
+                <p class="s-title" id="lblCb">Color blind mode</p>
+                <p class="s-desc">Pick the color that is hard for you to see.</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="lblCb" data-setting="colorBlind">
+                <button type="button" role="radio" data-value="off">Off</button>
+                <button type="button" role="radio" data-value="protanopia" title="Protanopia (red)">Red</button>
+                <button type="button" role="radio" data-value="deuteranopia" title="Deuteranopia (green)">Green</button>
+                <button type="button" role="radio" data-value="tritanopia" title="Tritanopia (blue)">Blue</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblNight">Night mode</p>
+                <p class="s-desc">Blue-light filter for evenings</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblNight" data-setting="night"><span class="knob"></span></button>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblContrast">Contrast</p>
+              <div class="slider" role="slider" tabindex="0" aria-labelledby="lblContrast" data-setting="contrast"
+                   data-steps='["low","default","high"]' data-labels='["Low","Default","High"]'>
+                <div class="rail"></div><div class="fill"></div>
+                <span class="tick"></span><span class="tick"></span><span class="tick"></span>
+                <span class="handle"></span>
+                <span class="value"></span>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="setting">
+              <p class="s-title" id="lblBright">Brightness</p>
+              <div class="slider" role="slider" tabindex="0" aria-labelledby="lblBright" data-setting="brightness"
+                   data-steps='[70,100,130]' data-labels='["70%","100%","130%"]'>
+                <div class="rail"></div><div class="fill"></div>
+                <span class="tick"></span><span class="tick"></span><span class="tick"></span>
+                <span class="handle"></span>
+                <span class="value"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="category" data-cat="text">
+          <button class="cat-header" type="button" aria-expanded="false">
+            <i data-icon="type" class="ic-20 cat-icon"></i>
+            <span class="cat-text"><span class="cat-name">Text &amp; Reading</span><span class="cat-sub">Read aloud · Highlighter · Size, font &amp; spacing</span></span>
+            <i data-icon="chevron-down" class="ic-16 chevron"></i>
+          </button>
+          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+        </div>
+
+        <div class="category" data-cat="navigation">
+          <button class="cat-header" type="button" aria-expanded="false">
+            <i data-icon="mouse-pointer-2" class="ic-20 cat-icon"></i>
+            <span class="cat-text"><span class="cat-name">Navigation</span><span class="cat-sub">Big buttons · Big cursor · Find · Highlight</span></span>
+            <i data-icon="chevron-down" class="ic-16 chevron"></i>
+          </button>
+          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+        </div>
+
+        <button class="btn-secondary" type="button" id="resetAll">
+          <i data-icon="rotate-ccw" class="ic-18"></i><span>Reset all changes</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Extension footer -->
+    <footer class="ext-footer">
+      <div class="privacy">
+        <i data-icon="shield-check" class="ic-13"></i>
+        <span>On-device · Your data stays here</span>
+      </div>
+      <button class="link-btn" type="button" id="resetFooter">Reset</button>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
