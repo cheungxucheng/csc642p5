@@ -5,7 +5,7 @@
   if (window.__webassistColorLoaded) return;
   window.__webassistColorLoaded = true;
 
-  const KEY = "site:" + location.hostname;
+  const KEY = "site:" + (location.hostname || "local-file"); // file:// pages have no hostname
   const STYLE_ID = "webassist-color-style";
   const SVG_ID = "webassist-color-filters";
   const TINT_ID = "webassist-tint";
@@ -21,12 +21,16 @@
     brightness: 100          // 70 | 100 | 130
   };
 
-  // Daltonization matrices: shift colors a person can't tell apart into
-  // channels they can see. One per type of color blindness.
+  // Color-blind assist filters. Each one moves information from the colors a person
+  // has trouble seeing into colors they can see: for red/green types, reds gain blue
+  // (turning pink/magenta) so they no longer look like greens; for the blue type,
+  // blues gain red (turning violet) so they no longer look like yellows/greens.
+  // Rows are R', G', B', A' as in an SVG feColorMatrix.
   const MATRICES = {
-    protanopia:   "1 0 0 0 0  -0.255 1.255 0 0 0  0.303 -0.545 1.242 0 0  0 0 0 1 0",
-    deuteranopia: "1 0 0 0 0  -0.438 1.438 0 0 0  0.262 -0.562 1.300 0 0  0 0 0 1 0",
-    tritanopia:   "1 0 0 0 0  0.035 1.532 -0.567 0 0  0.035 -0.510 1.475 0 0  0 0 0 1 0"
+    // Every row adds up to 1, so white, black and grays stay exactly the same.
+    protanopia:   "1 0 0 0 0  0.3 0.7 0 0 0  0.6 -0.6 1 0 0  0 0 0 1 0",
+    deuteranopia: "1 0 0 0 0  0 1 0 0 0  0.7 -0.7 1 0 0  0 0 0 1 0",
+    tritanopia:   "1 -0.4 0.4 0 0  -0.3 1 0.3 0 0  0 0 1 0 0  0 0 0 1 0"
   };
 
   const CONTRAST = { low: 0.8, default: 1, high: 1.35 };
@@ -52,7 +56,7 @@
     for (const [name, values] of Object.entries(MATRICES)) {
       const filter = document.createElementNS(ns, "filter");
       filter.id = "webassist-" + name;
-      filter.setAttribute("color-interpolation-filters", "linearRGB");
+      filter.setAttribute("color-interpolation-filters", "sRGB");
       const m = document.createElementNS(ns, "feColorMatrix");
       m.setAttribute("type", "matrix");
       m.setAttribute("values", values);

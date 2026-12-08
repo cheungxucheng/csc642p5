@@ -4,7 +4,7 @@
   if (window.__webassistLayoutLoaded) return;
   window.__webassistLayoutLoaded = true;
 
-  const KEY = "site:" + location.hostname;
+  const KEY = "site:" + (location.hostname || "local-file"); // file:// pages have no hostname
   const STYLE_ID = "webassist-layout-style";
   
 

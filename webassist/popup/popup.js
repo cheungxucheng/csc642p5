@@ -294,7 +294,7 @@ async function connect() {
   }
 
   host = url.hostname || "local-file";
-  $("#siteHost").textContent = host;
+  $("#siteHost").textContent = url.hostname || "Local file";
 
   // Make sure the content script is running (e.g. tab opened before install).
   try {
@@ -752,17 +752,14 @@ async function summarize() {
     expectedContextLanguages: [lang],
     outputLanguage: lang
   };
+  // Only use the AI when its model is already on this computer. If Chrome would have
+  // to download it first (several GB), don't make the user wait: use the quick summary.
   let summarizer = null;
+  let aiState = "none";
   try {
-    if ("Summarizer" in self && (await Summarizer.availability(options)) !== "unavailable") {
-      summarizer = await Summarizer.create({
-        ...options,
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => {
-            label.textContent = `Getting ready… ${Math.round(e.loaded * 100)}%`;
-          });
-        }
-      });
+    if ("Summarizer" in self) {
+      aiState = await withTimeout(Summarizer.availability(options), 3000);
+      if (aiState === "available") summarizer = await withTimeout(Summarizer.create(options), 8000);
     }
   } catch {
     summarizer = null;
@@ -781,7 +778,10 @@ async function summarize() {
   if (summarizer) {
     try {
       label.textContent = "Summarizing…";
-      const text = await summarizer.summarize(page.text.slice(0, 6000), { context: `A web page titled "${page.title}".` });
+      const text = await withTimeout(
+        summarizer.summarize(page.text.slice(0, 6000), { context: `A web page titled "${page.title}".` }),
+        20000
+      );
       points = text.split(/\n+/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean);
       note = "Summarized on your device with Chrome's built-in AI.";
     } catch {
@@ -792,7 +792,10 @@ async function summarize() {
   }
   if (!points || !points.length) {
     points = extractiveSummary(page.text, 3);
-    note = "Quick summary: the page's key sentences.";
+    note =
+      aiState === "downloadable" || aiState === "downloading"
+        ? "Quick summary: the page's key sentences. (Chrome's built-in AI isn't downloaded on this computer yet.)"
+        : "Quick summary: the page's key sentences.";
   }
 
   out.innerHTML = `<ul>${points.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul><p class="sum-note">${escapeHtml(note)}</p>`;
@@ -906,4 +909,9 @@ async function toggleQuickFix() {
     res.applied.length || res.already
       ? "This page is easier to use now. It stays on for this site."
       : "This page already looks good. WebAssist will keep checking pages on this site.";
+}
+
+// Rejects if a promise takes too long, so the Summarize button can never get stuck.
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 }

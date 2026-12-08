@@ -5,7 +5,7 @@
   if (window.__webassistReadingLoaded) return;
   window.__webassistReadingLoaded = true;
 
-  const KEY = "site:" + location.hostname;
+  const KEY = "site:" + (location.hostname || "local-file"); // file:// pages have no hostname
   const STYLE_ID = "webassist-reading-style";
   const HOST_ID = "webassist-reader-host";
   const MARK_CLASS = "webassist-hl";
