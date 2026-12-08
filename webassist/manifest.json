@@ -33,7 +33,8 @@
         "<all_urls>"
       ],
       "js": [
-        "content/color.js"
+        "content/color.js",
+        "content/layout.js"
       ],
       "run_at": "document_start",
       "all_frames": false

@@ -9,7 +9,9 @@ const DEFAULTS = {
   colorBlind: "off",
   night: false,
   contrast: "default",
-  brightness: 100
+  brightness: 100,
+  mobileLayout: false,
+  zoom: 100
 };
 
 const LABELS = {
@@ -68,6 +70,15 @@ function render() {
 
   $$(".toggle").forEach((t) => {
     t.setAttribute("aria-checked", String(!!settings[t.dataset.setting]));
+  });
+
+  $$(".stepper").forEach((st) => {
+    const steps = JSON.parse(st.dataset.steps);
+    const v = settings[st.dataset.setting];
+    $(".step-value", st).textContent = v + "%";
+    const [minus, plus] = $$(".step-btn", st);
+    minus.disabled = v <= steps[0];
+    plus.disabled = v >= steps[steps.length - 1];
   });
 
   $$(".slider").forEach((s) => {
@@ -130,9 +141,12 @@ function wire() {
       const open = h.getAttribute("aria-expanded") !== "true";
       h.setAttribute("aria-expanded", String(open));
       h.nextElementSibling.hidden = !open;
-      if (h.closest(".category").dataset.cat === "color") {
-        chrome.storage.local.set({ colorOpen: open });
-      }
+      const cat = h.closest(".category").dataset.cat;
+      chrome.storage.local.get("openCats").then(({ openCats = [] }) => {
+        const set = new Set(openCats);
+        open ? set.add(cat) : set.delete(cat);
+        chrome.storage.local.set({ openCats: [...set] });
+      });
     });
   });
 
@@ -159,7 +173,7 @@ function wire() {
     t.addEventListener("click", () => {
       const key = t.dataset.setting;
       const on = !settings[key];
-      const name = key === "grayscale" ? "Grayscale" : "Night mode";
+      const name = t.dataset.name || key;
       save(key, on, `${name} ${on ? "on" : "off"}`);
     });
   });
@@ -187,6 +201,19 @@ function wire() {
       if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setIndex(i + 1); }
       if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setIndex(i - 1); }
     });
+  });
+
+  $$(".stepper").forEach((st) => {
+    const key = st.dataset.setting;
+    const steps = JSON.parse(st.dataset.steps);
+    $$(".step-btn", st).forEach((b) =>
+      b.addEventListener("click", () => {
+        let i = steps.indexOf(settings[key]);
+        if (i < 0) i = steps.indexOf(100);
+        const next = steps[Math.min(steps.length - 1, Math.max(0, i + Number(b.dataset.dir)))];
+        save(key, next, `Page zoom: ${next}%`);
+      })
+    );
   });
 
   $("#resetAll").addEventListener("click", resetAll);
@@ -225,7 +252,7 @@ async function connect() {
     canEdit = true;
   } catch {
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content/color.js", "content/layout.js"] });
       canEdit = true;
     } catch {
       canEdit = false;
@@ -245,14 +272,16 @@ async function connect() {
 (async () => {
   wire();
   const iconsReady = loadIcons();
-  const prefs = await chrome.storage.local.get(["lastPanel", "colorOpen", "mode"]);
+  const prefs = await chrome.storage.local.get(["lastPanel", "colorOpen", "openCats", "mode"]);
   setMode(prefs.mode || "user", false);
   await showPanel(prefs.lastPanel || "user");
-  if (prefs.colorOpen) {
-    const h = $('.category[data-cat="color"] .cat-header');
+  const openCats = prefs.openCats || (prefs.colorOpen ? ["color"] : []);
+  openCats.forEach((cat) => {
+    const h = $(`.category[data-cat="${cat}"] .cat-header`);
+    if (!h) return;
     h.setAttribute("aria-expanded", "true");
     h.nextElementSibling.hidden = false;
-  }
+  });
   await connect();
   render();
   await restoreReport();

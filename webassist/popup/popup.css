@@ -338,3 +338,9 @@ li[data-state="done"] .status-dot::after {
 /* Applied list */
 .applied { list-style: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
 .applied li { display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 16px; color: var(--ink); }
+
+/* Stepper (Page zoom) */
+.stepper { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--purple-soft); border-radius: 100px; flex-shrink: 0; }
+.step-btn { width: 28px; height: 28px; border-radius: 100px; background: var(--white); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.step-btn:disabled { opacity: .4; cursor: default; }
+.step-value { width: 48px; text-align: center; font-weight: 600; font-size: 15px; color: var(--ink); }

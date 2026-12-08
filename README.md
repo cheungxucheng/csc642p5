@@ -43,6 +43,15 @@ To open it, either:
 - Everything runs on your device. No data leaves the browser.
 - The popup is keyboard accessible: arrow keys work on the choice groups and sliders.
 
+### Customize → Layout
+
+| Setting | What it does |
+|---|---|
+| Mobile layout | Stacks the page into one narrow, easy-to-scroll column |
+| Page zoom | Makes the whole page bigger or smaller (60% to 200%) |
+
+Like Color, Layout settings apply instantly and are saved per website.
+
 ### Flow 2: Developer mode → Accessibility Report
 
 **Settings → Developer → Scan this page → Scan results → Fix these for me → Improvements applied**
@@ -74,6 +83,7 @@ webassist/           The extension (load this folder in Chrome)
   manifest.json        Chrome extension manifest (Manifest V3)
   popup/               The WebAssist popup (HTML, CSS, JS)
   content/color.js     Applies the Color settings to web pages
+  content/layout.js    Applies the Layout settings (mobile layout, page zoom)
   content/scan.js      Runs the accessibility scan and applies/undoes fixes
   vendor/axe.min.js    axe-core 4.14.1 accessibility engine (MPL-2.0)
   icons/               Toolbar icons and Lucide UI icons
@@ -89,7 +99,8 @@ webassist/           The extension (load this folder in Chrome)
 - The accessibility score is WebAssist's own summary, based on how many issues axe-core finds and how serious they are. It isn't an official WCAG score.
 - Automated scanning catches only part of WCAG. Some problems (like whether a description is accurate) still need a person to check.
 - Fixes are temporary, on-screen patches for the person using the extension. They don't change the website's code.
-- Layout, Language, Text & Reading, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
+- Mobile layout works best on simple, article-style pages. Sites with complex layouts may look cramped or have overlapping parts.
+- Language, Text & Reading, Navigation and the one-click "Make this page accessible" button are shown, but they aren't functional yet.
 
 ## Credits
 

@@ -68,12 +68,33 @@
         </div>
 
         <div class="category" data-cat="layout">
-          <button class="cat-header" type="button" aria-expanded="false">
+          <button class="cat-header" type="button" aria-expanded="false" aria-controls="layoutSettings">
             <i data-icon="layout" class="ic-20 cat-icon"></i>
             <span class="cat-text"><span class="cat-name">Layout</span><span class="cat-sub">Mobile layout · Page zoom</span></span>
             <i data-icon="chevron-down" class="ic-16 chevron"></i>
           </button>
-          <div class="cat-body soon" hidden><div class="divider"></div><p>Coming soon.</p></div>
+          <div class="cat-body settings" id="layoutSettings" hidden>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblMobile">Mobile layout</p>
+                <p class="s-desc">Stack the page into one easy-to-scroll column</p>
+              </div>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblMobile" data-setting="mobileLayout" data-name="Mobile layout"><span class="knob"></span></button>
+            </div>
+            <div class="divider"></div>
+            <div class="setting row">
+              <div class="s-label">
+                <p class="s-title" id="lblZoom">Page zoom</p>
+                <p class="s-desc">Make the whole page bigger or smaller</p>
+              </div>
+              <div class="stepper" role="group" aria-labelledby="lblZoom" data-setting="zoom" data-steps="[60,80,100,120,140,160,180,200]">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="Zoom out"><i data-icon="minus" class="ic-16"></i></button>
+                <span class="step-value" aria-live="polite">100%</span>
+                <button type="button" class="step-btn" data-dir="1" aria-label="Zoom in"><i data-icon="plus" class="ic-16"></i></button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="category" data-cat="language">
@@ -108,7 +129,7 @@
                 <p class="s-title" id="lblGray">Grayscale</p>
                 <p class="s-desc">Show the page in black and white</p>
               </div>
-              <button class="toggle" type="button" role="switch" aria-labelledby="lblGray" data-setting="grayscale"><span class="knob"></span></button>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblGray" data-setting="grayscale" data-name="Grayscale"><span class="knob"></span></button>
             </div>
 
             <div class="divider"></div>
@@ -144,7 +165,7 @@
                 <p class="s-title" id="lblNight">Night mode</p>
                 <p class="s-desc">Blue-light filter for evenings</p>
               </div>
-              <button class="toggle" type="button" role="switch" aria-labelledby="lblNight" data-setting="night"><span class="knob"></span></button>
+              <button class="toggle" type="button" role="switch" aria-labelledby="lblNight" data-setting="night" data-name="Night mode"><span class="knob"></span></button>
             </div>
 
             <div class="divider"></div>
